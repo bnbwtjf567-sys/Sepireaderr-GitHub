@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sepireader</string>
+    <string name="open_pdf">Open PDF</string>
+    <string name="bookmarks">Bookmarks</string>
+</resources>

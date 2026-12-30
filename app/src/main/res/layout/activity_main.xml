@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F5F0E6">
+
+    <!-- Full-bleed PDF rendering image (edge-to-edge on 1024x600 screen) -->
+    <ImageView
+        android:id="@+id/pdfPageView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:contentDescription="PDF Page" />
+
+    <!-- Smooth vector freehand marker + typed note overlay -->
+    <com.sepehr.sepireader.AnnotationOverlayView
+        android:id="@+id/annotationOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Auto-hiding floating top glass toolbar -->
+    <LinearLayout
+        android:id="@+id/topToolbar"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_gravity="top"
+        android:layout_margin="8dp"
+        android:background="@drawable/glass_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="10dp"
+        android:paddingRight="10dp">
+
+        <Button
+            android:id="@+id/btnOpen"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="PDF"
+            android:textSize="11sp"
+            android:textColor="@color/ink_dark"
+            android:background="@android:color/transparent" />
+
+        <Button
+            android:id="@+id/btnSelect"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Read"
+            android:textSize="11sp"
+            android:textColor="@color/ink_dark"
+            android:background="@android:color/transparent" />
+
+        <Button
+            android:id="@+id/btnMarker"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Marker"
+            android:textSize="11sp"
+            android:textColor="@color/ink_dark"
+            android:background="@android:color/transparent" />
+
+        <Button
+            android:id="@+id/btnNote"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Note"
+            android:textSize="11sp"
+            android:textColor="@color/ink_dark"
+            android:background="@android:color/transparent" />
+
+        <Button
+            android:id="@+id/btnUndo"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Undo"
+            android:textSize="11sp"
+            android:textColor="@color/ink_dark"
+            android:background="@android:color/transparent" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/btnTheme"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="Warm"
+            android:textSize="11sp"
+            android:textColor="@color/amber_accent"
+            android:background="@android:color/transparent" />
+
+        <Button
+            android:id="@+id/btnBookmark"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="★"
+            android:textSize="15sp"
+            android:textColor="@color/ink_dark"
+            android:background="@android:color/transparent" />
+
+        <Button
+            android:id="@+id/btnBookmarksList"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:text="List"
+            android:textSize="11sp"
+            android:textColor="@color/ink_dark"
+            android:background="@android:color/transparent" />
+    </LinearLayout>
+
+    <!-- Auto-hiding bottom video-timeline page scrubber -->
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_gravity="bottom"
+        android:layout_margin="10dp"
+        android:background="@drawable/glass_pill"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp">
+
+        <TextView
+            android:id="@+id/txtCurrentPage"
+            android:layout_width="32dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:text="1"
+            android:textColor="@color/ink_dark"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <com.sepehr.sepireader.PageScrubberView
+            android:id="@+id/pageScrubber"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_marginLeft="8dp"
+            android:layout_marginRight="8dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/txtTotalPages"
+            android:layout_width="32dp"
+            android:layout_height="wrap_content"
+            android:gravity="start"
+            android:text="1"
+            android:textColor="#661E1A16"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Empty state -->
+    <TextView
+        android:id="@+id/emptyHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/glass_pill"
+        android:gravity="center"
+        android:paddingLeft="24dp"
+        android:paddingTop="18dp"
+        android:paddingRight="24dp"
+        android:paddingBottom="18dp"
+        android:text="Sepireader for Galaxy Tab 3
+Tap PDF to open a file"
+        android:textColor="@color/ink_dark"
+        android:textSize="15sp" />
+
+</FrameLayout>

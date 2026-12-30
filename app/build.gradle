@@ -1,0 +1,39 @@
+apply plugin: 'com.android.application'
+
+android {
+    compileSdkVersion 33
+
+    defaultConfig {
+        applicationId "com.sepehr.sepireader"
+        // Tuned specifically for Samsung Galaxy Tab 3 7.0 (SM-T211)
+        // Official Android 4.4.2 KitKat (API 19), 32-bit armeabi-v7a, 1GB RAM
+        minSdkVersion 19
+        targetSdkVersion 28
+        versionCode 2
+        versionName "2.0-t211"
+
+        ndk {
+            abiFilters "armeabi-v7a"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    // Zero heavy dependencies for maximum speed on 1GB RAM / Dual-Core Cortex-A9
+}

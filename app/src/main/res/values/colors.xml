@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="amber_accent">#E68033</color>
+    <color name="glass_surface">#D9F7F2E8</color>
+    <color name="glass_stroke">#80FFFFFF</color>
+    <color name="ink_dark">#1E1A16</color>
+    <color name="note_bg">#F7FFF9EB</color>
+    <color name="note_border">#B3CCA84C</color>
+</resources>
