@@ -35,5 +35,7 @@ android {
 }
 
 dependencies {
-    // Zero heavy dependencies for maximum speed on 1GB RAM / Dual-Core Cortex-A9
+    // Built-in PDFium rendering engine (supports Android 4.4 KitKat API 19+, armeabi-v7a)
+    // Legacy support-v4 transitive dependency, compatible with android.useAndroidX=false
+    implementation 'com.github.barteksc:pdfium-android:1.9.0'
 }

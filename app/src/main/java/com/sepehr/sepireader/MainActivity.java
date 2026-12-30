@@ -3,21 +3,23 @@ package com.sepehr.sepireader;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.pdf.PdfRenderer;
-import android.database.Cursor;
 import android.net.Uri;
-import android.provider.OpenableColumns;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.ParcelFileDescriptor;
+import android.provider.OpenableColumns;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import com.shockwave.pdfium.PdfDocument;
+import com.shockwave.pdfium.PdfiumCore;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,10 +27,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Sepireader for Samsung Galaxy Tab 3 7.0 (SM-T211).
- * Lightweight, zero-bloat native reader with auto-hiding controls,
- * full-page ColorMatrix eye-comfort themes, freehand marker highlighter,
- * typed notes, bookmarks, and quick video-style page scrubber.
+ * Sepireader for Samsung Galaxy Tab 3 7.0 (SM-T211, Android 4.4.2 KitKat).
+ * Uses built-in PDFium native engine (armeabi-v7a) so no external PDF reader is required.
+ * Includes auto-hiding controls, full-page ColorMatrix eye-comfort themes,
+ * freehand marker highlighter, typed notes, bookmarks, and quick video-style page scrubber.
  */
 public class MainActivity extends Activity {
     private static final int REQ_OPEN_PDF = 1001;
@@ -52,8 +54,9 @@ public class MainActivity extends Activity {
     private int totalPages = 0;
     private boolean barsVisible = true;
 
+    private PdfiumCore pdfiumCore;
+    private PdfDocument pdfDocument;
     private ParcelFileDescriptor fileDescriptor;
-    private PdfRenderer pdfRenderer;
     private Bitmap currentBitmap;
 
     private final Handler hideHandler = new Handler();
@@ -66,6 +69,7 @@ public class MainActivity extends Activity {
 
         store = new BookmarkStore(this);
         currentTheme = store.getTheme();
+        pdfiumCore = new PdfiumCore(this);
 
         rootContainer = findViewById(R.id.rootContainer);
         pdfPageView = findViewById(R.id.pdfPageView);
@@ -137,6 +141,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getData() != null) {
+            openPdfUri(intent.getData());
+        }
+    }
+
     private void applyTheme() {
         btnTheme.setText(currentTheme.label);
         ThemeEngine.apply(currentTheme, pdfPageView, rootContainer);
@@ -159,10 +172,26 @@ public class MainActivity extends Activity {
     }
 
     private void openFilePicker() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        Intent intent;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+            intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        } else {
+            intent = new Intent(Intent.ACTION_GET_CONTENT);
+        }
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/pdf");
-        startActivityForResult(intent, REQ_OPEN_PDF);
+        try {
+            startActivityForResult(intent, REQ_OPEN_PDF);
+        } catch (Exception e) {
+            Intent fallback = new Intent(Intent.ACTION_GET_CONTENT);
+            fallback.addCategory(Intent.CATEGORY_OPENABLE);
+            fallback.setType("application/pdf");
+            try {
+                startActivityForResult(fallback, REQ_OPEN_PDF);
+            } catch (Exception ex) {
+                Toast.makeText(this, "No file picker found on device", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     @Override
@@ -174,16 +203,20 @@ public class MainActivity extends Activity {
     }
 
     private void openPdfUri(Uri uri) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
-            Toast.makeText(this, "On Android 4.4 KitKat, link MuPDF JNI module (see README-SM-T211.md).", Toast.LENGTH_LONG).show();
-            return;
-        }
         closePdf();
         try {
             fileDescriptor = getContentResolver().openFileDescriptor(uri, "r");
-            if (fileDescriptor == null) return;
-            pdfRenderer = new PdfRenderer(fileDescriptor);
-            totalPages = pdfRenderer.getPageCount();
+            if (fileDescriptor == null) {
+                Toast.makeText(this, "Could not open PDF file descriptor", Toast.LENGTH_LONG).show();
+                return;
+            }
+            pdfDocument = pdfiumCore.newDocument(fileDescriptor);
+            totalPages = pdfiumCore.getPageCount(pdfDocument);
+            if (totalPages <= 0) {
+                closePdf();
+                Toast.makeText(this, "PDF has no readable pages", Toast.LENGTH_LONG).show();
+                return;
+            }
             currentDocKey = resolveStableDocKey(uri);
             emptyHint.setVisibility(View.GONE);
             int lastPage = store.getLastPage(currentDocKey);
@@ -193,38 +226,56 @@ public class MainActivity extends Activity {
             }
             scheduleHide();
         } catch (Exception e) {
+            closePdf();
             Toast.makeText(this, "Could not open PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     private void showPage(int index) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || pdfRenderer == null || totalPages == 0) return;
+        if (pdfDocument == null || totalPages <= 0) return;
         int clamped = Math.max(0, Math.min(totalPages - 1, index));
         currentPageIndex = clamped;
 
-        PdfRenderer.Page page = pdfRenderer.openPage(clamped);
-        // Scale carefully to screen width to stay under 1GB RAM budget on SM-T211
-        int targetW = Math.max(480, getResources().getDisplayMetrics().widthPixels);
-        int targetH = (int) ((float) targetW * page.getHeight() / Math.max(1, page.getWidth()));
+        try {
+            pdfiumCore.openPage(pdfDocument, clamped);
+            int pageW = Math.max(1, pdfiumCore.getPageWidthPoint(pdfDocument, clamped));
+            int pageH = Math.max(1, pdfiumCore.getPageHeightPoint(pdfDocument, clamped));
 
-        if (currentBitmap != null && !currentBitmap.isRecycled()) {
-            currentBitmap.recycle();
+            // Scale carefully to screen width and use RGB_565 to stay safely inside
+            // SM-T211's 1GB RAM budget (half the memory of ARGB_8888).
+            int targetW = Math.max(480, Math.min(1024, getResources().getDisplayMetrics().widthPixels));
+            int targetH = (int) ((float) targetW * pageH / pageW);
+            targetH = Math.max(320, Math.min(2048, targetH));
+
+            if (currentBitmap != null && !currentBitmap.isRecycled()) {
+                currentBitmap.recycle();
+                currentBitmap = null;
+            }
+            currentBitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565);
+            currentBitmap.eraseColor(Color.WHITE);
+            pdfiumCore.renderPageBitmap(pdfDocument, currentBitmap, clamped, 0, 0, targetW, targetH, true);
+
+            pdfPageView.setImageBitmap(currentBitmap);
+            annotationOverlay.setCurrentPage(clamped);
+            txtCurrentPage.setText(String.valueOf(clamped + 1));
+            txtTotalPages.setText(String.valueOf(totalPages));
+            store.setLastPage(currentDocKey, clamped);
+            refreshBookmarkUI();
+        } catch (OutOfMemoryError oom) {
+            if (currentBitmap != null && !currentBitmap.isRecycled()) {
+                currentBitmap.recycle();
+                currentBitmap = null;
+            }
+            Toast.makeText(this, "Out of memory rendering page " + (clamped + 1), Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Error rendering page: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
-        currentBitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888);
-        currentBitmap.eraseColor(Color.WHITE);
-        page.render(currentBitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-        page.close();
-
-        pdfPageView.setImageBitmap(currentBitmap);
-        annotationOverlay.setCurrentPage(clamped);
-        txtCurrentPage.setText(String.valueOf(clamped + 1));
-        txtTotalPages.setText(String.valueOf(totalPages));
-        store.setLastPage(currentDocKey, clamped);
-        refreshBookmarkUI();
     }
 
     private void refreshBookmarkUI() {
-        Set<Integer> bms = currentDocKey.isEmpty() ? java.util.Collections.<Integer>emptySet() : store.getBookmarks(currentDocKey);
+        Set<Integer> bms = currentDocKey.isEmpty()
+                ? Collections.<Integer>emptySet()
+                : store.getBookmarks(currentDocKey);
         pageScrubber.setState(currentPageIndex, totalPages, bms);
         btnBookmark.setText(bms.contains(currentPageIndex) ? "★" : "☆");
     }
@@ -247,12 +298,13 @@ public class MainActivity extends Activity {
 
     private void closePdf() {
         if (currentBitmap != null && !currentBitmap.isRecycled()) {
+            pdfPageView.setImageBitmap(null);
             currentBitmap.recycle();
             currentBitmap = null;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && pdfRenderer != null) {
-            pdfRenderer.close();
-            pdfRenderer = null;
+        if (pdfDocument != null) {
+            try { pdfiumCore.closeDocument(pdfDocument); } catch (Exception ignored) {}
+            pdfDocument = null;
         }
         if (fileDescriptor != null) {
             try { fileDescriptor.close(); } catch (Exception ignored) {}

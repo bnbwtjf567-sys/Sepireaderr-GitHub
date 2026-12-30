@@ -1,1 +1,2 @@
 -keep class com.sepehr.sepireader.** { *; }
+-keep class com.shockwave.pdfium.** { *; }

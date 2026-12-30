@@ -1,7 +1,8 @@
 # Sepireader Android (Galaxy Tab 3 7.0 — SM-T211)
 
 Lightweight native Java PDF reader tuned for **Samsung Galaxy Tab 3 7.0 (SM-T211)**:
-- `armeabi-v7a`, 1 GB RAM (`largeHeap=false`), `1024×600`
+- Built-in **PDFium** rendering engine (`com.github.barteksc:pdfium-android:1.9.0`, `armeabi-v7a`) — works offline on **Android 4.4.2 KitKat (API 19)** with no external PDF reader required
+- `armeabi-v7a`, 1 GB RAM (`largeHeap=false`, `RGB_565` bitmap rendering), `1024×600`
 - `minSdkVersion 19` (Android 4.4.2 KitKat)
 - Full-page eye-comfort themes: `Light`, `Warm`, `Sepia`, `Night`
 - Smooth vector freehand marker highlighter + Undo (text & scanned/image PDFs, no black-screen bug)
